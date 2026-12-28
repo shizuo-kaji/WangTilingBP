@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 330" width="920" height="330" role="img" aria-labelledby="scheme-title scheme-desc">
+  <title id="scheme-title">Wang Tiling Belief Propagation Factor Graph and Message Passing Scheme</title>
+  <desc id="scheme-desc">Diagram showing Wang tile edge-tuple convention (top, left, bottom, right), directional compatibility between adjacent tiles, factor-graph belief propagation message updates, and the iterative solver loop.</desc>
+  <defs>
+    <style>
+      .bg { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.2; }
+      .panel { fill: #ffffff; stroke: #e2e8f0; stroke-width: 1.1; }
+      .title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 13px; font-weight: 700; fill: #0f172a; letter-spacing: 0.01em; }
+      .subtitle { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 11px; fill: #475569; }
+      .label { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; fill: #1e293b; }
+      .label-sm { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 10px; fill: #334155; }
+      .edge-line { stroke: #334155; stroke-width: 1.1; fill: none; }
+      .diag { stroke: #0f172a; stroke-width: 0.6; stroke-opacity: 0.35; }
+      .msg-in { stroke: #377eb8; stroke-width: 2; fill: none; }
+      .msg-out { stroke: #e41a1c; stroke-width: 2.3; fill: none; }
+      .flow-arrow { stroke: #475569; stroke-width: 1.5; fill: none; }
+      .flow-box { fill: #f8fafc; stroke: #94a3b8; stroke-width: 1.1; }
+      .flow-box-hi { fill: #eff6ff; stroke: #377eb8; stroke-width: 1.3; }
+      .flow-box-ok { fill: #f0fdf4; stroke: #4daf4a; stroke-width: 1.3; }
+      .badge { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 10px; font-weight: 700; fill: #0f172a; }
+      .note { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 10.5px; fill: #475569; }
+    </style>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#377eb8"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#e41a1c"/>
+    </marker>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6.5" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- Outer frame -->
+  <rect x="4" y="4" width="912" height="322" rx="10" class="bg"/>
+
+  <!-- Panel 1: Wang Tile Convention & Edge Matching -->
+  <rect x="18" y="18" width="276" height="294" rx="7" class="panel"/>
+  <text x="34" y="42" class="title">1. Tile Tuple &amp; Edge Matching</text>
+  <text x="34" y="58" class="subtitle">Each tile k is (top, left, bottom, right)</text>
+
+  <!-- Left tile: Culik tile 1 = (0, 1, 0, 2) -->
+  <g transform="translate(46, 98)">
+    <!-- Top: 0 (#E8E8E8), Left: 1 (#E41A1C), Bottom: 0 (#E8E8E8), Right: 2 (#4DAF4A) -->
+    <polygon points="0,0 84,0 42,42" fill="#e8e8e8"/>
+    <polygon points="0,0 42,42 0,84" fill="#e41a1c"/>
+    <polygon points="0,84 42,42 84,84" fill="#e8e8e8"/>
+    <polygon points="84,0 84,84 42,42" fill="#4daf4a"/>
+    <line x1="0" y1="0" x2="84" y2="84" class="diag"/>
+    <line x1="84" y1="0" x2="0" y2="84" class="diag"/>
+    <rect x="0" y="0" width="84" height="84" class="edge-line"/>
+    <text x="42" y="-9" text-anchor="middle" class="label-sm">T = 0</text>
+    <text x="-8" y="45" text-anchor="end" class="label-sm">L=1</text>
+    <text x="42" y="100" text-anchor="middle" class="label-sm">B = 0</text>
+    <text x="72" y="45" text-anchor="middle" class="label-sm" style="fill:#ffffff;font-weight:700">2</text>
+    <rect x="26" y="34" width="32" height="16" rx="3" fill="#ffffff" fill-opacity="0.88"/>
+    <text x="42" y="46" text-anchor="middle" class="badge">k'</text>
+    <text x="42" y="118" text-anchor="middle" class="label-sm">t = (0, 1, 0, 2)</text>
+  </g>
+
+  <!-- Right tile: Culik tile 4 = (1, 2, 2, 1) -->
+  <g transform="translate(158, 98)">
+    <!-- Top: 1 (#E41A1C), Left: 2 (#4DAF4A), Bottom: 2 (#4DAF4A), Right: 1 (#E41A1C) -->
+    <polygon points="0,0 84,0 42,42" fill="#e41a1c"/>
+    <polygon points="0,0 42,42 0,84" fill="#4daf4a"/>
+    <polygon points="0,84 42,42 84,84" fill="#4daf4a"/>
+    <polygon points="84,0 84,84 42,42" fill="#e41a1c"/>
+    <line x1="0" y1="0" x2="84" y2="84" class="diag"/>
+    <line x1="84" y1="0" x2="0" y2="84" class="diag"/>
+    <rect x="0" y="0" width="84" height="84" class="edge-line"/>
+    <text x="42" y="-9" text-anchor="middle" class="label-sm">T = 1</text>
+    <text x="12" y="45" text-anchor="middle" class="label-sm" style="fill:#ffffff;font-weight:700">2</text>
+    <text x="90" y="45" text-anchor="start" class="label-sm">R=1</text>
+    <text x="42" y="100" text-anchor="middle" class="label-sm">B = 2</text>
+    <rect x="26" y="34" width="32" height="16" rx="3" fill="#ffffff" fill-opacity="0.88"/>
+    <text x="42" y="46" text-anchor="middle" class="badge">k</text>
+    <text x="42" y="118" text-anchor="middle" class="label-sm">t = (1, 2, 2, 1)</text>
+  </g>
+
+  <!-- Shared matching edge indicator -->
+  <rect x="130" y="98" width="28" height="84" fill="#4daf4a" fill-opacity="0.16" stroke="#4daf4a" stroke-width="1.3" stroke-dasharray="3,2"/>
+  <text x="144" y="143" text-anchor="middle" class="badge" style="fill:#166534">=</text>
+
+  <!-- Direction index legend -->
+  <rect x="34" y="236" width="244" height="60" rx="5" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="46" y="255" class="label-sm">d ∈ {0:UP, 1:LEFT, 2:DOWN, 3:RIGHT}</text>
+  <text x="46" y="272" class="label-sm">opp(d) = (d + 2) mod 4</text>
+  <text x="46" y="288" class="label-sm" style="fill:#166534">t[k'][d] == t[k][opp(d)]  (2 == 2)</text>
+
+  <!-- Panel 2: Factor Graph Message Passing -->
+  <rect x="310" y="18" width="340" height="294" rx="7" class="panel"/>
+  <text x="326" y="42" class="title">2. Grid Factor Graph &amp; Messages</text>
+  <text x="326" y="58" class="subtitle">Outgoing message excludes destination edge d</text>
+
+  <!-- Neighbor nodes -->
+  <!-- UP -->
+  <rect x="444" y="76" width="66" height="32" rx="5" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.1"/>
+  <text x="477" y="96" text-anchor="middle" class="label-sm">(i-1, j)</text>
+  <!-- DOWN -->
+  <rect x="444" y="206" width="66" height="32" rx="5" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.1"/>
+  <text x="477" y="226" text-anchor="middle" class="label-sm">(i+1, j)</text>
+  <!-- LEFT -->
+  <rect x="330" y="141" width="66" height="32" rx="5" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.1"/>
+  <text x="363" y="161" text-anchor="middle" class="label-sm">(i, j-1)</text>
+  <!-- RIGHT (destination) -->
+  <rect x="562" y="141" width="66" height="32" rx="5" fill="#fef2f2" stroke="#e41a1c" stroke-width="1.3"/>
+  <text x="595" y="161" text-anchor="middle" class="label-sm">(i, j+1)</text>
+
+  <!-- Center node (i, j) -->
+  <rect x="440" y="137" width="74" height="40" rx="6" fill="#eff6ff" stroke="#377eb8" stroke-width="1.6"/>
+  <text x="477" y="155" text-anchor="middle" class="label" style="font-weight:700">(i, j)</text>
+  <text x="477" y="169" text-anchor="middle" class="label-sm" style="fill:#1d4ed8">a_ij(k')</text>
+
+  <!-- Incoming blue arrows (used to compute outgoing RIGHT message) -->
+  <line x1="477" y1="108" x2="477" y2="134" class="msg-in" marker-end="url(#arrow-blue)"/>
+  <line x1="477" y1="206" x2="477" y2="180" class="msg-in" marker-end="url(#arrow-blue)"/>
+  <line x1="396" y1="157" x2="437" y2="157" class="msg-in" marker-end="url(#arrow-blue)"/>
+
+  <!-- Outgoing red arrow to RIGHT -->
+  <line x1="514" y1="157" x2="559" y2="157" class="msg-out" marker-end="url(#arrow-red)"/>
+
+  <!-- Labels for messages -->
+  <text x="486" y="125" class="label-sm" style="fill:#1d4ed8">m_D</text>
+  <text x="486" y="198" class="label-sm" style="fill:#1d4ed8">m_U</text>
+  <text x="414" y="149" text-anchor="middle" class="label-sm" style="fill:#1d4ed8">m_R</text>
+  <text x="537" y="148" text-anchor="middle" class="label-sm" style="fill:#b91c1c;font-weight:700">m_R(k)</text>
+
+  <!-- Equation box -->
+  <rect x="326" y="246" width="308" height="54" rx="5" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="480" y="263" text-anchor="middle" class="label-sm" style="font-size:9.3px">m_d(k) ∝ max_{k'~k} a(k') · ∏_{d'≠d} m_{in,d'}(k')</text>
+  <text x="480" y="280" text-anchor="middle" class="label-sm" style="fill:#475569;font-size:9.3px">b(k) ∝ a(k) · ∏_{d'∈{U,L,D,R}} m_{in,d'}(k)</text>
+  <text x="480" y="294" text-anchor="middle" class="label-sm" style="fill:#64748b;font-size:8.8px">(soft-BP τ&gt;0 replaces max with ℓ_{1/τ} sum)</text>
+
+  <!-- Panel 3: Iterative Solver Loop -->
+  <rect x="666" y="18" width="236" height="294" rx="7" class="panel"/>
+  <text x="682" y="42" class="title">3. Solver Workflow</text>
+  <text x="682" y="58" class="subtitle">Max-product / Min-sum + tie-break</text>
+
+  <rect x="688" y="76" width="192" height="34" rx="5" class="flow-box"/>
+  <text x="784" y="97" text-anchor="middle" class="label-sm">Init m = 1/L (or U[-σ, 0])</text>
+
+  <line x1="784" y1="110" x2="784" y2="124" class="flow-arrow" marker-end="url(#arrow-slate)"/>
+
+  <rect x="688" y="126" width="192" height="36" rx="5" class="flow-box-hi"/>
+  <text x="784" y="142" text-anchor="middle" class="label-sm" font-weight="700">Message Update</text>
+  <text x="784" y="155" text-anchor="middle" class="label-sm">UDLR / Sync / WP / Bipartite</text>
+
+  <line x1="784" y1="162" x2="784" y2="176" class="flow-arrow" marker-end="url(#arrow-slate)"/>
+
+  <rect x="688" y="178" width="192" height="36" rx="5" class="flow-box"/>
+  <text x="784" y="194" text-anchor="middle" class="label-sm">Belief b_u(k), Entropy H(b_u)</text>
+  <text x="784" y="207" text-anchor="middle" class="label-sm">argmax / argmin &amp; edge check</text>
+
+  <line x1="784" y1="214" x2="784" y2="228" class="flow-arrow" marker-end="url(#arrow-slate)"/>
+
+  <rect x="688" y="230" width="192" height="34" rx="5" class="flow-box"/>
+  <text x="784" y="251" text-anchor="middle" class="label-sm">Tie-break / Backtrack (if BP)</text>
+
+  <line x1="784" y1="264" x2="784" y2="276" class="flow-arrow" marker-end="url(#arrow-slate)"/>
+
+  <rect x="688" y="278" width="192" height="24" rx="5" class="flow-box-ok"/>
+  <text x="784" y="294" text-anchor="middle" class="label-sm" style="fill:#166534;font-weight:700;font-size:9px">no ties (bp) / 0 conflicts (bp2)</text>
+
+  <!-- Loopback arrow -->
+  <path d="M 880 247 L 892 247 L 892 144 L 882 144" class="flow-arrow" marker-end="url(#arrow-slate)"/>
+</svg>

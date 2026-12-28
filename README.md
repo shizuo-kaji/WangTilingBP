@@ -1,10 +1,14 @@
 # Wang Tiling Solver with Belief Propagation
 
+> **Interactive Web Demo:** Try the zero-build browser solver directly at [shizuo-kaji.github.io/WangTilingBP](https://shizuo-kaji.github.io/WangTilingBP/) (bilingual EN / 日本語). Supports live max-product / soft-BP / min-sum message passing, Shannon entropy heatmaps, edge-conflict highlighting, cell belief inspection and pinning, preset aperiodic sets (Culik 13, Jeandel–Rao 11) and periodic sets, and an inline tile editor.
+
 ## Overview
 
-This repository contains a **Python implementation of a Wang Tiling solver based on Belief Propagation (BP)**. Wang tiling is a classic constraint satisfaction problem (CSP) where the goal is to tile a finite grid with square tiles such that adjacent tile edges share matching "colors." The project demonstrates how probabilistic inference techniques can be applied to combinatorial tiling problems.
+This repository contains a **Python implementation of a Wang Tiling solver based on Belief Propagation (BP)**, together with a companion browser implementation under [`docs/`](docs/). Wang tiling is a classic constraint satisfaction problem (CSP) where the goal is to tile a finite grid with square tiles such that adjacent tile edges share matching "colors." The project demonstrates how probabilistic inference techniques can be applied to combinatorial tiling problems.
 
-The specific tile set used throughout the code is the **Culik tile set**, a small set of 13 aperiodic tiles known to admit only non-periodic tilings of the plane.
+The primary tile set used in the Python script is the **Culik tile set**, an aperiodic set of 13 Wang tiles (isomorphic to that of Culik 1996), which admits only non-periodic tilings of the plane.
+
+![Belief propagation factor graph and edge-matching scheme](docs/assets/scheme.svg)
 
 ![Tiling example](tiling.png)
 
@@ -49,8 +53,9 @@ python WangTilingBP.py --mode bp2
 # Smaller grid with synchronous updates
 python WangTilingBP.py --N 4 --M 4 --update sync
 
-# Use the simple 4-tile test set
-python WangTilingBP.py --tiles test --N 4 --M 4
+# Note: main() hardcodes the Culik constraint {0,1,3,11} at (1,1);
+# to run TEST_TILES in Python, call WangTiling_BP(..., constraints=[]).
+# In the browser demo above, select "Test (4 tiles, periodic)" directly.
 
 # Solve and display the colored tiling with mismatch stats
 python WangTilingBP.py --N 4 --M 4 --visualize
@@ -116,3 +121,26 @@ When `--visualize` (or `-o`) is provided, the script renders the final board as 
 - If the `bp` solver seems to get stuck or produces many faults, try adjusting `--force-tie-break` (a lower value forces decisions more aggressively).
 - For large grids, `--update udlr` is usually much faster than `sync`.
 - The `bp2` mode is more experimental; it may not always converge to a perfect tiling on difficult instances.
+
+## Web Demo (`docs/`)
+
+The interactive web version lives in [`docs/`](docs/) as zero-build ES2022 modules (`index.html`, `css/style.css`, `js/tiles.js`, `js/bp.js`, `js/render.js`, `js/i18n.js`, `js/main.js`) with no bundler or server-side runtime required. To preview locally:
+
+```bash
+python -m http.server -d docs 8000
+```
+
+## References
+
+- H. Wang, *Proving theorems by pattern recognition — II*, Bell System Technical Journal 40(1): 1–41, 1961.
+- K. Culik II, *An aperiodic set of 13 Wang tiles*, Discrete Mathematics 160(1–3): 245–251, 1996.
+- E. Jeandel and M. Rao, *An aperiodic set of 11 Wang tiles*, Advances in Combinatorics, 2021 ([arXiv:1506.06492](https://arxiv.org/abs/1506.06492)).
+- S. Labbé, *slabbe* Wang tile definitions ([github.com/seblabbe/slabbe](https://github.com/seblabbe/slabbe)).
+
+## Acknowledgments
+
+The interactive web demonstration (`docs/`), factor-graph schematic (`docs/assets/scheme.svg`), GitHub Pages workflow, and associated README updates were developed with AI coding assistance and reviewed before publication.
+
+## License
+
+MIT License. See [LICENSE](LICENSE).

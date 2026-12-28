@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wang Tiling by Belief Propagation</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+  <script async src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="site-header">
+      <div>
+        <h1 id="page-title">Wang Tiling by Belief Propagation</h1>
+        <p class="site-subtitle" id="page-subtitle">Interactive Solver for Edge-Matching Constraints</p>
+      </div>
+      <div class="header-actions">
+        <a class="header-link" id="repo-link" href="https://github.com/shizuo-kaji/WangTilingBP" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+        <button type="button" id="lang-toggle" class="btn-sm">日本語</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <main class="main-column">
+        <!-- Grid visualization card -->
+        <section class="card" aria-label="Wang tiling grid">
+          <div class="telemetry">
+            <div class="metric">
+              <div class="metric-label" data-i18n="statStep">Iteration</div>
+              <div class="metric-value" id="stat-step">0</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label" data-i18n="statDelta">Message Δ</div>
+              <div class="metric-value" id="stat-delta">0.000</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label" data-i18n="statConflicts">Conflicts</div>
+              <div class="metric-value" id="stat-conflicts">0 / 60</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label" data-i18n="statValidity">Validity</div>
+              <div class="metric-value" id="stat-validity">100.0%</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label" data-i18n="statEntropy">Mean H(b)</div>
+              <div class="metric-value" id="stat-entropy">0.00</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label" data-i18n="statBacktracks">Tie-breaks / BT</div>
+              <div class="metric-value" id="stat-backtracks">0 / 0</div>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <div class="toolbar-group">
+              <button type="button" id="btn-play" class="btn-primary">Play</button>
+              <button type="button" id="btn-step" data-i18n="step">Step</button>
+              <button type="button" id="btn-reset" data-i18n="reset">Reset</button>
+              <button type="button" id="btn-export" class="btn-ghost" data-i18n="exportPng">Save PNG</button>
+            </div>
+            <div class="toolbar-group">
+              <label class="inline-control" for="input-speed">
+                <span data-i18n="speed">Speed</span>
+                <input id="input-speed" type="range" min="1" max="30" step="1" value="8" style="width: 84px;">
+                <span id="val-speed" class="metric-value" style="font-size:0.78rem;">8</span>
+              </label>
+              <span id="status-badge" class="status-badge">Ready</span>
+            </div>
+          </div>
+
+          <div class="canvas-stage">
+            <canvas id="grid-canvas" width="480" height="480" aria-label="Wang tiling belief propagation grid"></canvas>
+          </div>
+
+          <div class="canvas-footer">
+            <div class="toolbar-group" style="gap: 12px;">
+              <label class="inline-control" for="select-overlay">
+                <span data-i18n="overlayLabel">Overlay</span>
+                <select id="select-overlay">
+                  <option value="none" data-i18n="overlayNone">None</option>
+                  <option value="entropy" selected data-i18n="overlayEntropy">Entropy H(b)</option>
+                  <option value="maxBelief" data-i18n="overlayMaxBelief">Max belief</option>
+                </select>
+              </label>
+              <label class="checkbox-label">
+                <input id="chk-indices" type="checkbox" checked>
+                <span data-i18n="showIndices">Tile indices</span>
+              </label>
+              <label class="checkbox-label">
+                <input id="chk-colors" type="checkbox">
+                <span data-i18n="showColors">Edge color IDs</span>
+              </label>
+            </div>
+            <div class="legend-bar" id="legend-bar">
+              <span id="legend-ramp-wrap">
+                <span id="legend-low" data-i18n="legendLow">0.0 (certain)</span>
+                <span id="legend-ramp" class="ramp-swatch ramp-entropy"></span>
+                <span id="legend-high" data-i18n="legendHighEntropy">log₂ L (uniform)</span>
+              </span>
+              <span><span class="dot-conflict"></span> <span data-i18n="legendConflict">Edge conflict</span></span>
+              <span><span class="tri-pin"></span> <span data-i18n="legendPinned">Pinned cell</span></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Cell belief inspector -->
+        <section class="card" aria-label="Cell belief inspector">
+          <div class="card-title">
+            <span data-i18n="secInspector">Cell Belief Inspector</span>
+            <span class="meta-pill" id="inspector-badge">(1, 1)</span>
+          </div>
+          <div class="inspector-header">
+            <div class="inspector-summary" id="inspector-summary">
+              <span id="inspector-tile-preview"></span>
+              <div>
+                <div id="inspector-cell-title" class="inspector-meta">Cell (1, 1)</div>
+                <div id="inspector-entropy-text" class="inspector-meta">Entropy: 0.000 bits</div>
+              </div>
+            </div>
+            <button type="button" id="btn-unpin-cell" class="btn-sm" data-i18n="unpinCell" disabled>Unpin cell</button>
+          </div>
+          <div class="belief-list" id="belief-list"></div>
+          <p class="field-hint" data-i18n="inspectorHint">Click any cell in the grid to inspect its marginal belief distribution or pin a tile.</p>
+        </section>
+      </main>
+
+      <!-- Sidebar controls -->
+      <aside class="sidebar">
+        <section class="card">
+          <h2 class="card-title" data-i18n="secPreset">Tile Set</h2>
+          <div class="field">
+            <select id="select-preset" aria-label="Tile set preset"></select>
+            <p class="field-hint" id="preset-desc"></p>
+          </div>
+          <div class="field">
+            <label class="checkbox-label">
+              <input id="chk-preset-pin" type="checkbox" checked>
+              <span data-i18n="presetPinLabel">Apply default (1,1) constraint</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title" data-i18n="secSolver">Solver Parameters</h2>
+
+          <div class="field">
+            <label for="select-mode" data-i18n="modeLabel">Algorithm</label>
+            <select id="select-mode">
+              <option value="bp" data-i18n="modeBP">bp — Max-Product / Soft-BP</option>
+              <option value="bp2" data-i18n="modeBP2">bp2 — Min-Sum Log-Domain</option>
+            </select>
+          </div>
+
+          <div class="field" id="field-update">
+            <label for="select-update" data-i18n="updateLabel">Message Schedule</label>
+            <select id="select-update">
+              <option value="udlr" data-i18n="updateUDLR">udlr — Async U→D→L→R</option>
+              <option value="sync" data-i18n="updateSync">sync — Synchronous</option>
+              <option value="wp" data-i18n="updateWP">wp — Warning Propagation</option>
+            </select>
+          </div>
+
+          <div class="field field-row">
+            <div>
+              <label for="input-rows"><span data-i18n="rowsLabel">Rows (N)</span><span class="val" id="val-rows">6</span></label>
+              <input id="input-rows" type="range" min="2" max="14" step="1" value="6">
+            </div>
+            <div>
+              <label for="input-cols"><span data-i18n="colsLabel">Columns (M)</span><span class="val" id="val-cols">6</span></label>
+              <input id="input-cols" type="range" min="2" max="14" step="1" value="6">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="input-damping"><span data-i18n="dampingLabel">Damping λ</span><span class="val" id="val-damping">0.00</span></label>
+            <input id="input-damping" type="range" min="0" max="0.9" step="0.05" value="0">
+          </div>
+
+          <div class="field">
+            <label for="input-temp"><span data-i18n="tempLabel">Temperature τ</span><span class="val" id="val-temp">0.00</span></label>
+            <input id="input-temp" type="range" min="0" max="2" step="0.05" value="0">
+            <p class="field-hint" id="temp-hint" data-i18n="tempHintBP">0 = exact max-product; 1 = sum-product</p>
+          </div>
+
+          <div class="field">
+            <label for="input-noise"><span data-i18n="noiseLabel">Init Noise σ</span><span class="val" id="val-noise">0.00</span></label>
+            <input id="input-noise" type="range" min="0" max="0.3" step="0.01" value="0">
+          </div>
+
+          <div class="field" id="field-initiative" style="display: none;">
+            <label for="input-initiative"><span data-i18n="initiativeLabel">Match reward (bp2)</span><span class="val" id="val-initiative">-1.0</span></label>
+            <input id="input-initiative" type="range" min="-3" max="-0.2" step="0.1" value="-1">
+          </div>
+
+          <div class="field">
+            <label for="input-seed" data-i18n="seedLabel">PRNG Seed</label>
+            <div class="seed-row">
+              <input id="input-seed" type="number" step="1" value="42">
+              <button type="button" id="btn-rand-seed" class="btn-sm" data-i18n="randomizeSeed">Random</button>
+            </div>
+          </div>
+
+          <div class="field" id="field-tiebreak">
+            <label class="checkbox-label">
+              <input id="chk-tiebreak" type="checkbox" checked>
+              <span data-i18n="tieBreakLabel">Tie-breaking &amp; backtracking (bp)</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">
+            <span data-i18n="secTiles">Tile Set Editor</span>
+            <span class="meta-pill" id="active-tile-count">Active: 13 / 13</span>
+          </h2>
+          <p class="field-hint" style="margin: 0 0 8px;" data-i18n="tilesHint">Click an edge triangle to cycle its color. Toggle checkboxes to enable/disable tiles.</p>
+          <div class="tile-list" id="tile-list"></div>
+          <div class="add-tile-form">
+            <div>
+              <span class="edge-label-mini" data-i18n="edgeT">Top</span>
+              <select id="add-edge-0" aria-label="New tile top color"></select>
+            </div>
+            <div>
+              <span class="edge-label-mini" data-i18n="edgeL">Left</span>
+              <select id="add-edge-1" aria-label="New tile left color"></select>
+            </div>
+            <div>
+              <span class="edge-label-mini" data-i18n="edgeB">Bottom</span>
+              <select id="add-edge-2" aria-label="New tile bottom color"></select>
+            </div>
+            <div>
+              <span class="edge-label-mini" data-i18n="edgeR">Right</span>
+              <select id="add-edge-3" aria-label="New tile right color"></select>
+            </div>
+            <div class="add-tile-btn-row">
+              <span class="editor-error" id="editor-error"></span>
+              <button type="button" id="btn-add-tile" class="btn-sm" data-i18n="addTile">Add Tile</button>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <!-- Scheme & Formulation -->
+    <section class="card math-section">
+      <h2 class="card-title" data-i18n="secMath">Formulation &amp; Scheme</h2>
+      <figure class="scheme-figure">
+        <img src="./assets/scheme.svg" alt="Wang tiling belief propagation factor graph and message passing diagram">
+        <figcaption id="scheme-caption" data-i18n="schemeCaption">
+          Figure: (1) Each Wang tile is represented by the 4-tuple (top, left, bottom, right) with matching condition t[k'][d] = t[k][opp(d)]. (2) On the grid factor graph, the outgoing message from (i,j) along direction d combines the local assumption a_{i,j} and the three incoming messages excluding d. (3) Iterative message updates alternate with belief evaluation, tie-breaking, and backtracking.
+        </figcaption>
+      </figure>
+
+      <div class="eq-grid">
+        <article class="eq-card">
+          <h3 data-i18n="eqMaxProductTitle">Max-Product / Soft-BP (mode bp)</h3>
+          <div class="eq-body" id="eq-bp">m_{u→d}(k) ∝ ( Σ_{k'~k} [ a_u(k') ∏_{d'≠d} m_{in,d'}(k') ]^{1/τ} )^τ</div>
+          <p class="eq-note" data-i18n="eqNoteBP">When τ → 0⁺, the soft update reduces to the exact max-product update in WangTilingBP.py; at τ = 1 it yields exact sum-product BP. Damping λ ∈ [0, 1) blends the new normalized message with the previous one.</p>
+        </article>
+        <article class="eq-card">
+          <h3 data-i18n="eqBeliefTitle">Belief &amp; Shannon Entropy</h3>
+          <div class="eq-body" id="eq-belief">b_u(k) ∝ a_u(k) ∏_{d∈{U,L,D,R}} m_{in,d}(k),   H(b_u) = − Σ_k b_u(k) log₂ b_u(k)</div>
+          <p class="eq-note" id="eq-belief-note">H(b_u) ∈ [0, log₂ L] bits (max-marginals at τ=0, approx. marginals at τ=1).</p>
+        </article>
+        <article class="eq-card">
+          <h3 data-i18n="eqMinSumTitle">Min-Sum Log-Domain BP (mode bp2)</h3>
+          <div class="eq-body" id="eq-bp2">m_{u→d}(k) = min_{k'} [ c(k', k, d) + a_u(k') + Σ_{d'≠d} m_{in,d'}(k') ]</div>
+          <p class="eq-note" data-i18n="eqNoteBP2">Alternating checkerboard sweeps pass costs with reward c = −1 for matching edges and 0 for mismatches. Per-message minimum shifting preserves argmin while preventing unbounded drift.</p>
+        </article>
+      </div>
+
+      <div style="margin-top: 14px;">
+        <h3 style="margin: 0 0 4px; font-size: 0.85rem;" data-i18n="secRefs">References</h3>
+        <ul class="refs-list">
+          <li>H. Wang, <em>Proving theorems by pattern recognition — II</em>, Bell System Technical Journal 40(1): 1–41, 1961.</li>
+          <li>K. Culik II, <em>An aperiodic set of 13 Wang tiles</em>, Discrete Mathematics 160(1–3): 245–251, 1996.</li>
+          <li>E. Jeandel and M. Rao, <em>An aperiodic set of 11 Wang tiles</em>, Advances in Combinatorics, 2021 (<a href="https://arxiv.org/abs/1506.06492" target="_blank" rel="noopener noreferrer">arXiv:1506.06492</a>).</li>
+          <li>S. Labbé, <em>slabbe</em> Wang tile definitions (<a href="https://github.com/seblabbe/slabbe" target="_blank" rel="noopener noreferrer">github.com/seblabbe/slabbe</a>).</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <span data-i18n="footerNote">Zero-build ES2022 implementation based on WangTilingBP.py. All computation runs locally in the browser.</span>
+      <span>MIT License &copy; 2026 Shizuo Kaji</span>
+    </footer>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
